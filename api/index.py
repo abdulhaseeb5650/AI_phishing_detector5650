@@ -10,8 +10,14 @@ from url_checker import check_virustotal_url
 app = Flask(__name__)
 
 
-@app.post("/api/analyze")
-def analyze():
+@app.route("/", defaults={"path": ""}, methods=["GET", "POST"])
+@app.route("/<path:path>", methods=["GET", "POST"])
+def handler(path):
+    if request.method == "GET":
+        return jsonify(
+            gemini=bool(os.getenv("GEMINI_API_KEY")),
+            virustotal=bool(os.getenv("VIRUSTOTAL_API_KEY")),
+        )
     data = request.get_json(silent=True) or {}
     message = (data.get("message") or "").strip()[:12000]
     if not message:
@@ -20,11 +26,3 @@ def analyze():
     urls = extract_urls(message)
     vt = [{"url": u, **check_virustotal_url(u)} for u in urls[:3]]
     return jsonify(result=result, urls=urls, virustotal=vt)
-
-
-@app.get("/api/health")
-def health():
-    return jsonify(
-        gemini=bool(os.getenv("GEMINI_API_KEY")),
-        virustotal=bool(os.getenv("VIRUSTOTAL_API_KEY")),
-    )
